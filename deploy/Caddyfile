@@ -1,0 +1,18 @@
+# Proxy HTTPS. Avec un nom de domaine public, Caddy obtient le certificat automatiquement.
+# Sur un réseau interne sans accès Internet, remplacer « {$DOMAINE} » par « {$DOMAINE} { tls internal » ou fournir le certificat du ministère :
+#   tls /certs/portail.crt /certs/portail.key
+{$DOMAINE} {
+	encode zstd gzip
+	request_body {
+		max_size 15MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy app:3000
+	log {
+		output stdout
+		format json
+	}
+}

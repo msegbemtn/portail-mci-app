@@ -1,0 +1,83 @@
+# Déploiement sur un serveur unique (recette ou production).
+#   cp .env.example .env   puis renseigner les valeurs
+#   docker compose up -d --build
+#   docker compose run --rm migrate          (à chaque mise à jour)
+# Le profil « dev » ajoute Mailpit pour voir les e-mails sans serveur SMTP : docker compose --profile dev up -d
+name: portail-mci
+
+x-app: &app
+  build: .
+  image: portail-mci:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://portail:${POSTGRES_PASSWORD}@postgres:5432/portail
+    UPLOAD_DIR: /data/fichiers
+  depends_on:
+    postgres: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portail
+      POSTGRES_USER: portail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+      TZ: Africa/Porto-Novo
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portail -d portail"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["npx", "tsx", "src/server/db/migrate.ts"]
+    profiles: [outils]
+
+  app:
+    <<: *app
+    volumes: [fichiers:/data/fichiers]
+    expose: ["3000"]
+
+  worker:
+    <<: *app
+    command: ["npx", "tsx", "src/server/jobs/worker.ts"]
+    healthcheck: { disable: true }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAINE: ${DOMAINE:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+
+  sauvegarde:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RETENTION_JOURS: ${SAUVEGARDE_RETENTION_JOURS:-14}
+    volumes:
+      - ./deploy/sauvegarde.sh:/sauvegarde.sh:ro
+      - ${SAUVEGARDE_DIR:-./sauvegardes}:/sauvegardes
+      - fichiers:/data/fichiers:ro
+    entrypoint: ["sh", "-c", "while true; do sh /sauvegarde.sh; sleep 86400; done"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: [dev]
+    ports: ["8025:8025"]
+
+volumes:
+  pgdata:
+  fichiers:
+  caddy_data:

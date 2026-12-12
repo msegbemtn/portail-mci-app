@@ -1,0 +1,51 @@
+{
+  "name": "portail-mci-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portail des services internes du Ministère du Commerce intérieur – version de production",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "worker": "tsx src/server/jobs/worker.ts",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/server/db/migrate.ts",
+    "db:seed": "tsx src/server/db/seed/index.ts",
+    "db:reset": "tsx src/server/db/reset.ts && npm run db:migrate && npm run db:seed",
+    "db:backup": "sh deploy/sauvegarde.sh",
+    "db:init": "tsx src/server/db/initialiser.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@node-rs/argon2": "^2.2.2",
+    "docx": "^9.16.2",
+    "drizzle-orm": "^0.45.4",
+    "exceljs": "^4.4.0",
+    "next": "^15.5.29",
+    "nodemailer": "^6.10.1",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.41.0",
+    "react": "^19.1.10",
+    "react-dom": "^19.1.10",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/nodemailer": "^6.4.24",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
