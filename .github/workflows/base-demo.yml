@@ -1,0 +1,30 @@
+# Prépare la base de l'environnement de démonstration (Neon) : migrations puis données fictives.
+# À lancer à la main : onglet Actions → « Base de démonstration » → Run workflow.
+# Prérequis : secret du dépôt DEMO_DATABASE_URL (chaîne de connexion Neon).
+# ATTENTION : le chargement des données de démonstration EFFACE toutes les données existantes.
+name: Base de démonstration
+on:
+  workflow_dispatch:
+    inputs:
+      donnees:
+        description: "Recharger les données de démonstration (efface tout)"
+        type: boolean
+        default: true
+
+jobs:
+  preparer:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      PG_POOL_MAX: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Migrations
+        run: npm run db:migrate
+      - name: Données de démonstration
+        if: ${{ inputs.donnees }}
+        run: npm run db:seed
+        env: { SEED_FORCE: "1" }

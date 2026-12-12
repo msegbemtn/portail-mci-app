@@ -11,6 +11,8 @@ const schema = z.object({
   MAIL_FROM: z.string().default("Portail MCI <ne-pas-repondre@mci.bj>"),
   UPLOAD_DIR: z.string().default("./data/uploads"),
   UPLOAD_MAX_MB: z.coerce.number().int().positive().default(10),
+  /** Connexions PostgreSQL par processus : 10 sur un serveur, 3 en hébergement « serverless » (Vercel). */
+  PG_POOL_MAX: z.coerce.number().int().positive().default(10),
 });
 
 const parsed = schema.safeParse(process.env);
